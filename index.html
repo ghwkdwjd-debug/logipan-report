@@ -905,6 +905,10 @@
             <div class="lbl">CURRENT LOCATION</div>
             <div class="val" id="pda-loc-value">로케를 먼저 스캔하세요</div>
         </div>
+        <!-- 로케 직접입력 (스캔 대신 타이핑) - 탭하면 prompt로 입력 -->
+        <div style="text-align:right; margin-top:6px;">
+            <button type="button" class="pda-manual-toggle" onclick="promptScanLoc()">⌨️ 로케 직접입력</button>
+        </div>
 
         <!-- 카운터 - 스캔 수량 하나만 -->
         <div class="pda-counter-row">
@@ -3770,6 +3774,17 @@
         showPdaRecent('loc', loc, '로케 변경됨');
         updatePdaCounters();
         feedbackLocChanged(loc);
+    }
+
+    // ─── 로케 직접입력 (스캔 대신 타이핑) ─────────────────────────
+    // 작업명과 동일한 prompt 방식 → PDA 스캐너가 포커스를 뺏는 문제 없음
+    function promptScanLoc() {
+        let v = prompt('로케이션 직접 입력 (예: EE-02-01-10)', scanState.currentLoc || '');
+        if (v === null) return;                 // 취소
+        v = v.trim().toUpperCase();
+        if (!v) return;
+        if (!isLocationBarcode(v) && !confirm(`'${v}' 은(는) 로케 형식(AA-00-00-00)이 아닙니다.\n그래도 이 로케로 설정할까요?`)) return;
+        registerPdaLocation(v);
     }
 
     // ─── 로케 큰 표시 갱신 ─────────────────────────
