@@ -1125,6 +1125,8 @@
     };
     firebase.initializeApp(firebaseConfig);
     const db = firebase.firestore();
+    // 망(회사 WiFi/방화벽)이 Firestore 실시간 채널(WebChannel)을 막을 때 자동으로 long-polling 전환 → 전송 멈춤/지연 방지
+    try { db.settings({ experimentalAutoDetectLongPolling: true, merge: true }); } catch (e) {}
     const rtdb = firebase.database();
     const IMGBB_KEY = "3db15a11410b0c569fb9c8706f7b8d12";
 
