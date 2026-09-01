@@ -4170,8 +4170,13 @@
         sendBtn.innerText = '📤 전송 중...';
 
         try {
-            // 1) scan_sessions에 저장 (실제 박스 데이터)
-            const sessionRef = await db.collection("scan_sessions").add({
+            // 1) scan_sessions ID를 먼저 로컬 생성(네트워크 X) → scan_sessions·field_reports 쓰기를 병렬로
+            //    (느린 망에서 순차 2회 → 동시 1회로 전송시간 ~절반)
+            const sessionRef = db.collection("scan_sessions").doc();
+            const totalBoxes = scanState.items.length;
+            const totalQty = scanState.items.reduce((s, it) => s + (it.qty || 1), 0);
+            await Promise.all([
+              sessionRef.set({
                 user: name,
                 mode: scanState.mode,
                 label: label,
@@ -4185,13 +4190,8 @@
                 item_count: scanState.items.length,
                 status: "pending",
                 created_at: firebase.firestore.FieldValue.serverTimestamp()
-            });
-
-            // 2) field_reports에 카드 생성 (LogiPan에서 보이도록)
-            //    제목 형식: [매입] ADIDAS26_3월1주차 (입고스캔)
-            const totalBoxes = scanState.items.length;
-            const totalQty = scanState.items.reduce((s, it) => s + (it.qty || 1), 0);
-            await db.collection("field_reports").add({
+              }),
+              db.collection("field_reports").add({
                 user: name,
                 title: `[${tradeType}] ${label} (입고스캔)`,
                 work_category: '입고',
@@ -4207,7 +4207,8 @@
                 scan_session_id: sessionRef.id,
                 scan_item_count: totalBoxes,
                 scan_quality: 'normal'
-            });
+              })
+            ]);
 
             feedbackSent();
             showToast(`✅ ${scanState.items.length}건 전송 완료!`);
