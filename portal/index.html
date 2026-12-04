@@ -50,7 +50,7 @@ ol{margin:0;padding-left:22px;line-height:2}
   <a class="go" id="acctIn" href="#">🏢 무신사로지스틱스 회사 계정</a>
   <a class="go" id="acctExt" href="#" style="background:#fff;color:#2f6fdf;border:1.5px solid #2f6fdf;margin-top:10px">🤝 운영사 계정 (다른 구글 계정)</a>
 </div>
-<div id="redirect" class="hide"><img src="apple-touch-icon.png" alt="" style="width:72px;height:72px;border-radius:16px"><br><br>여주3FC 포털 여는 중… <span style="font-size:11px;color:#aaa">v3</span><br><div id="pushMsg" style="margin-top:8px;font-size:13px"></div><br><a id="openNow2" href="#" style="color:#2f6fdf">안 열리면 여기를 누르세요</a><br><br><a id="acctChange" href="#" style="color:#999;font-size:13px">계정 바꾸기</a></div>
+<div id="redirect" class="hide"><img src="apple-touch-icon.png" alt="" style="width:72px;height:72px;border-radius:16px"><br><br>여주3FC 포털 여는 중… <span style="font-size:11px;color:#aaa">v4</span><br><div id="pushMsg" style="margin-top:8px;font-size:13px"></div><br><a id="openNow2" href="#" style="color:#2f6fdf">안 열리면 여기를 누르세요</a><br><br><a id="acctChange" href="#" style="color:#999;font-size:13px">계정 바꾸기</a></div>
 <div class="wrap" id="guide">
   <div class="head"><img src="apple-touch-icon.png" alt=""><div><h1>여주3FC 포털</h1><div class="sub">폰 홈 화면에 앱처럼 깔기</div></div></div>
 
@@ -102,7 +102,7 @@ var FCFG = {
 var VAPID = "BLRNAu3JLhz2R9iX82oJCByA28VBEPvn_0O587EJsoCtC-7M6ow1MS0pDSeCGUZ8H0A6iyA5GTW4O_nxT88BKJI";
 var canPush = ("Notification" in window) && ("serviceWorker" in navigator) && ("PushManager" in window);
 function show(id) { ["guide", "redirect", "ask", "acct"].forEach(function (x) { document.getElementById(x).className = (x === id ? (x === "guide" ? "wrap" : "") : "hide"); }); }
-var APPV = "v3";   // 화면 버전 (폰이 새 화면을 받았는지 확인용)
+var APPV = "v4";   // 화면 버전 (폰이 새 화면을 받았는지 확인용)
 var pushErr = "";
 function openPortal(token) {
   show("redirect");
@@ -114,6 +114,10 @@ function openPortal(token) {
   if (st) st.textContent = (token ? "✅ 알림 등록됨" : (pushErr ? "⚠️ 알림 등록 실패: " + pushErr : "알림: " + (perm === "granted" ? "허용됨" : perm === "denied" ? "차단됨 (설정에서 허용 필요)" : perm === "미지원" ? "이 화면에선 알림을 못 받아요 (홈 화면 앱으로 열기)" : "아직 안 정함")));
   if (view) u += sep + "view=" + encodeURIComponent(view);
   document.getElementById("openNow2").href = u;
+  // 한 번이라도 등록에 성공한 폰: 이번 확인이 실패해도 서버에 등록은 그대로라 막지 않고 바로 포털로
+  var had = ""; try { had = localStorage.getItem("y3_tok") || ""; } catch (e) {}
+  if (token) { try { localStorage.setItem("y3_tok", token); } catch (e) {} }
+  if (!token && had && perm === "granted") { if (st) st.textContent = "✅ 알림 등록돼 있어요"; setTimeout(function () { location.replace(u); }, 800); return; }
   if (token || perm === "denied" || perm === "미지원") { setTimeout(function () { location.replace(u); }, token ? 1200 : 3000); return; }
   // 알림 등록이 안 된 경우: 넘어가지 않고 이유를 보여줌 (다시 시도 / 그냥 포털 열기)
   var box = document.getElementById("pushMsg");
