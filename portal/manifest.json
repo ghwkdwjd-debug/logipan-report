@@ -2,7 +2,7 @@
   "name": "여주3FC 포털",
   "short_name": "여주3FC 포털",
   "id": "./",
-  "start_url": "./?go=1",
+  "start_url": "./?launch=1",
   "scope": "./",
   "display": "minimal-ui",
   "background_color": "#0e1118",
