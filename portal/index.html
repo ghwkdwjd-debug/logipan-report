@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>여주3FC 포털</title>
+<meta name="apple-mobile-web-app-title" content="여주3FC 포털">
+<meta name="application-name" content="여주3FC 포털">
+<meta name="theme-color" content="#0e1118">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--bg:#f5f6f8;--panel:#fff;--fg:#1d1d1f;--sub:#6e6e73;--line:#e4e6eb;--acc:#2f6fdf}
+@media (prefers-color-scheme:dark){:root{--bg:#141416;--panel:#1d1d20;--fg:#f2f2f7;--sub:#98989f;--line:#2c2c31;--acc:#5b9bff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 -apple-system,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+.wrap{max-width:460px;margin:0 auto;padding:28px 18px 40px}
+.head{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.head img{width:64px;height:64px;border-radius:15px}
+h1{font-size:20px;margin:0}
+.sub{color:var(--sub);font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:12px}
+.card h2{font-size:15px;margin:0 0 6px}
+ol{margin:0;padding-left:22px;line-height:2}
+.kb{border:1px solid var(--line);border-radius:5px;padding:0 6px;font-size:13px}
+.go{display:block;text-align:center;background:var(--acc);color:#fff;text-decoration:none;font-weight:700;padding:13px;border-radius:12px;margin-top:6px}
+.note{color:var(--sub);font-size:12.5px;margin-top:12px}
+.hide{display:none}
+#redirect{text-align:center;padding:60px 20px;color:var(--sub)}
+</style>
+</head>
+<body>
+<div id="redirect" class="hide">여주3FC 포털 여는 중…</div>
+<div class="wrap" id="guide">
+  <div class="head"><img src="icon-180.png" alt=""><div><h1>여주3FC 포털</h1><div class="sub">폰 홈 화면에 앱처럼 깔기</div></div></div>
+
+  <div class="card" id="ios">
+    <h2>🍎 아이폰</h2>
+    <ol>
+      <li>이 페이지를 <b>사파리</b>로 열어요 (카톡에서 열었다면 오른쪽 아래 <b>⋯ → Safari로 열기</b>)</li>
+      <li>화면 아래 <b>공유 버튼</b> <span class="kb">□↑</span></li>
+      <li>아래로 내려서 <b>홈 화면에 추가</b></li>
+      <li>이름 <b>여주3FC 포털</b> 확인 → <b>추가</b></li>
+    </ol>
+  </div>
+  <div class="card" id="android">
+    <h2>🤖 안드로이드</h2>
+    <ol>
+      <li>이 페이지를 <b>크롬</b>으로 열어요 (카톡에서 열었다면 <b>⋮ → 다른 브라우저로 열기</b>)</li>
+      <li>오른쪽 위 <b>⋮</b> 메뉴</li>
+      <li><b>홈 화면에 추가</b> (또는 <b>앱 설치</b>)</li>
+      <li><b>추가</b> → 홈 화면에 아이콘이 생겨요</li>
+    </ol>
+  </div>
+
+  <a class="go" id="openNow" href="#">지금 바로 포털 열기</a>
+  <p class="note">홈 화면 아이콘을 누르면 바로 포털이 열려요. 처음엔 <b>회사 구글 계정</b> 로그인이 필요해요.</p>
+</div>
+<script>
+// 포털 주소 (Apps Script 웹앱)
+var PORTAL = "https://script.google.com/a/macros/musinsalogistics.co.kr/s/AKfycbw7JC7h6C4-wSuXOBTJyRRKZcPUO1DhIdAVWgPda-YEgnRAvuJciLtzdGKQx7_s9OXQ/exec";
+document.getElementById("openNow").href = PORTAL;
+var standalone = window.navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+var go = /[?&]go=1/.test(location.search);
+if (go || standalone) {
+  // 홈 화면 아이콘으로 열었을 때 → 바로 포털로
+  document.getElementById("guide").className = "hide";
+  document.getElementById("redirect").className = "";
+  location.replace(PORTAL);
+} else {
+  // 안내를 보는 동안 주소 끝에 ?go=1 을 붙여둔다 → 이 상태로 '홈 화면에 추가'하면 아이콘이 바로 포털을 연다
+  try { history.replaceState(null, "", location.pathname + "?go=1"); } catch (e) {}
+  var ua = navigator.userAgent || "";
+  var ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var android = /Android/i.test(ua);
+  if (ios) document.getElementById("android").className = "hide";
+  if (android) document.getElementById("ios").className = "hide";
+}
+</script>
+</body>
+</html>
