@@ -103,7 +103,18 @@ function openPortal(token) {
   if (st) st.textContent = (token ? "✅ 알림 등록됨" : (pushErr ? "⚠️ 알림 등록 실패: " + pushErr : "알림: " + (perm === "granted" ? "허용됨" : perm === "denied" ? "차단됨 (설정에서 허용 필요)" : perm === "미지원" ? "이 화면에선 알림을 못 받아요 (홈 화면 앱으로 열기)" : "아직 안 정함")));
   if (view) u += sep + "view=" + encodeURIComponent(view);
   document.getElementById("openNow2").href = u;
-  setTimeout(function () { location.replace(u); }, (pushErr || !token) ? 3500 : 1200);
+  if (token || perm === "denied" || perm === "미지원") { setTimeout(function () { location.replace(u); }, token ? 1200 : 3000); return; }
+  // 알림 등록이 안 된 경우: 넘어가지 않고 이유를 보여줌 (다시 시도 / 그냥 포털 열기)
+  var box = document.getElementById("pushMsg");
+  box.innerHTML = "";
+  var t = document.createElement("div"); t.style.cssText = "background:#fff4e5;color:#8a4b00;border-radius:10px;padding:10px 12px;text-align:left;font-size:13px;line-height:1.6";
+  t.textContent = "⚠️ 알림 등록이 안 됐어요" + (pushErr ? " — 이유: " + pushErr : "") + " (알림 권한: " + perm + ")";
+  box.appendChild(t);
+  var b1 = document.createElement("a"); b1.className = "go"; b1.href = "#"; b1.textContent = "🔄 알림 다시 등록하기"; b1.style.marginTop = "12px";
+  b1.onclick = function (ev) { ev.preventDefault(); pushErr = ""; box.textContent = "등록하는 중…"; getToken(openPortal); };
+  var b2 = document.createElement("a"); b2.href = u; b2.textContent = "그냥 포털 열기"; b2.style.cssText = "display:block;margin-top:12px;color:#6e6e73";
+  box.appendChild(b1); box.appendChild(b2);
+  document.getElementById("openNow2").style.display = "none";
 }
 function clearBadge() {
   try { if (navigator.clearAppBadge) navigator.clearAppBadge(); } catch (e) {}
