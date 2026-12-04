@@ -63,8 +63,10 @@ ol{margin:0;padding-left:22px;line-height:2}
 // 포털 주소 (Apps Script 웹앱)
 var PORTAL = "https://script.google.com/a/macros/musinsalogistics.co.kr/s/AKfycbw7JC7h6C4-wSuXOBTJyRRKZcPUO1DhIdAVWgPda-YEgnRAvuJciLtzdGKQx7_s9OXQ/exec";
 document.getElementById("openNow").href = PORTAL;
-var standalone = window.navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
-var go = /[?&]go=1/.test(location.search);
+// 홈 화면 아이콘으로 열린 경우만 포털로: 아이폰 '웹 앱'(standalone) / 안드로이드 설치 앱(start_url ?launch=1)
+var mm = function (q) { return window.matchMedia && window.matchMedia(q).matches; };
+var standalone = window.navigator.standalone === true || mm("(display-mode: standalone)") || mm("(display-mode: minimal-ui)") || mm("(display-mode: fullscreen)");
+var go = /[?&]launch=1/.test(location.search);
 if (go || standalone) {
   // 홈 화면 아이콘으로 열었을 때 → 바로 포털로
   // 아이폰은 '홈 화면에 추가' 때 이 주소를 다시 열어 아이콘을 읽는다 → 바로 넘어가면 아이콘을 못 읽으므로 잠깐 기다렸다가 이동
@@ -74,8 +76,8 @@ if (go || standalone) {
   var goNow = function () { setTimeout(function () { location.replace(PORTAL); }, 1500); };
   if (document.readyState === "complete") goNow(); else window.addEventListener("load", goNow);
 } else {
-  // 안내를 보는 동안 주소 끝에 ?go=1 을 붙여둔다 → 이 상태로 '홈 화면에 추가'하면 아이콘이 바로 포털을 연다
-  try { history.replaceState(null, "", location.pathname + "?go=1"); } catch (e) {}
+  // 예전 주소(?go=1 등)로 들어와도 안내 화면을 보여주고, 주소는 깨끗하게 → 이 상태로 '홈 화면에 추가'
+  try { if (location.search) history.replaceState(null, "", location.pathname); } catch (e) {}
   var ua = navigator.userAgent || "";
   var ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   var android = /Android/i.test(ua);
