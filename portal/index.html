@@ -43,7 +43,14 @@ ol{margin:0;padding-left:22px;line-height:2}
   <a class="go" id="askYes" href="#">🔔 알림 받기</a>
   <a id="askNo" href="#" style="display:block;margin-top:14px;color:var(--sub)">나중에</a>
 </div>
-<div id="redirect" class="hide"><img src="apple-touch-icon.png" alt="" style="width:72px;height:72px;border-radius:16px"><br><br>여주3FC 포털 여는 중… <span style="font-size:11px;color:#aaa">v3</span><br><div id="pushMsg" style="margin-top:8px;font-size:13px"></div><br><a id="openNow2" href="#" style="color:#2f6fdf">안 열리면 여기를 누르세요</a></div>
+<div id="acct" class="hide" style="text-align:center;padding:44px 24px;max-width:420px;margin:0 auto">
+  <img src="apple-touch-icon.png" alt="" style="width:72px;height:72px;border-radius:16px">
+  <h1 style="font-size:20px;margin:16px 0 6px">어느 계정으로 쓸까요?</h1>
+  <p style="color:var(--sub);margin:0 0 20px">폰에 구글 계정이 여러 개면 골라주세요.<br>한 번 고르면 기억해요.</p>
+  <a class="go" id="acctIn" href="#">🏢 무신사로지스틱스 회사 계정</a>
+  <a class="go" id="acctExt" href="#" style="background:#fff;color:#2f6fdf;border:1.5px solid #2f6fdf;margin-top:10px">🤝 운영사 계정 (다른 구글 계정)</a>
+</div>
+<div id="redirect" class="hide"><img src="apple-touch-icon.png" alt="" style="width:72px;height:72px;border-radius:16px"><br><br>여주3FC 포털 여는 중… <span style="font-size:11px;color:#aaa">v3</span><br><div id="pushMsg" style="margin-top:8px;font-size:13px"></div><br><a id="openNow2" href="#" style="color:#2f6fdf">안 열리면 여기를 누르세요</a><br><br><a id="acctChange" href="#" style="color:#999;font-size:13px">계정 바꾸기</a></div>
 <div class="wrap" id="guide">
   <div class="head"><img src="apple-touch-icon.png" alt=""><div><h1>여주3FC 포털</h1><div class="sub">폰 홈 화면에 앱처럼 깔기</div></div></div>
 
@@ -71,9 +78,12 @@ ol{margin:0;padding-left:22px;line-height:2}
 </div>
 <script>
 // 포털 주소 (Apps Script 웹앱)
-// 회사 계정·운영사 계정 모두 쓰는 공통 주소 (회사 도메인 경로 없이)
-var PORTAL = "https://script.google.com/macros/s/AKfycbw7JC7h6C4-wSuXOBTJyRRKZcPUO1DhIdAVWgPda-YEgnRAvuJciLtzdGKQx7_s9OXQ/exec";
-document.getElementById("openNow").href = PORTAL;
+// 회사 계정 주소(도메인 경로 → 개인 Gmail이 같이 로그인돼 있어도 회사 계정으로 열림) / 운영사(다른 구글 계정) 주소
+var PORTAL_IN = "https://script.google.com/a/macros/musinsalogistics.co.kr/s/AKfycbw7JC7h6C4-wSuXOBTJyRRKZcPUO1DhIdAVWgPda-YEgnRAvuJciLtzdGKQx7_s9OXQ/exec";
+var PORTAL_EXT = "https://script.google.com/macros/s/AKfycbw7JC7h6C4-wSuXOBTJyRRKZcPUO1DhIdAVWgPda-YEgnRAvuJciLtzdGKQx7_s9OXQ/exec";
+var ACCT = ""; try { ACCT = localStorage.getItem("y3_acct") || ""; } catch (e) {}
+var PORTAL = ACCT === "ext" ? PORTAL_EXT : PORTAL_IN;
+document.getElementById("openNow").href = PORTAL_IN;
 // 홈 화면 아이콘으로 열린 경우만 포털로: 아이폰 '웹 앱'(standalone) / 안드로이드 설치 앱(start_url ?launch=1)
 var mm = function (q) { return window.matchMedia && window.matchMedia(q).matches; };
 var standalone = window.navigator.standalone === true || mm("(display-mode: standalone)") || mm("(display-mode: minimal-ui)") || mm("(display-mode: fullscreen)");
@@ -91,7 +101,7 @@ var FCFG = {
 };
 var VAPID = "BLRNAu3JLhz2R9iX82oJCByA28VBEPvn_0O587EJsoCtC-7M6ow1MS0pDSeCGUZ8H0A6iyA5GTW4O_nxT88BKJI";
 var canPush = ("Notification" in window) && ("serviceWorker" in navigator) && ("PushManager" in window);
-function show(id) { ["guide", "redirect", "ask"].forEach(function (x) { document.getElementById(x).className = (x === id ? (x === "guide" ? "wrap" : "") : "hide"); }); }
+function show(id) { ["guide", "redirect", "ask", "acct"].forEach(function (x) { document.getElementById(x).className = (x === id ? (x === "guide" ? "wrap" : "") : "hide"); }); }
 var APPV = "v3";   // 화면 버전 (폰이 새 화면을 받았는지 확인용)
 var pushErr = "";
 function openPortal(token) {
@@ -144,7 +154,10 @@ function getToken(done) {
     }).then(function (t) { if (!t) pushErr = "토큰이 비어 있음"; end(t || ""); }, function (e) { pushErr = String(e && (e.code || e.message) || e); end(""); });
   });
 }
-if (go || standalone) {
+document.getElementById("acctChange").onclick = function (ev) {
+  ev.preventDefault(); try { localStorage.removeItem("y3_acct"); } catch (e) {} location.reload();
+};
+function startApp() {
   // 홈 화면 앱(또는 알림)으로 열었을 때: 아이콘 숫자 지우고 → (알림 허용돼 있으면 토큰 갱신) → 포털로
   clearBadge();
   var later = 0; try { later = +localStorage.getItem("y3_push_later") || 0; } catch (e) {}
@@ -162,6 +175,18 @@ if (go || standalone) {
       openPortal("");
     };
   } else openPortal("");
+}
+function pickAcct(v) {
+  ACCT = v; try { localStorage.setItem("y3_acct", v); } catch (e) {}
+  PORTAL = v === "ext" ? PORTAL_EXT : PORTAL_IN;
+  startApp();
+}
+if (go || standalone) {
+  if (!ACCT) {
+    show("acct");
+    document.getElementById("acctIn").onclick = function (ev) { ev.preventDefault(); pickAcct("in"); };
+    document.getElementById("acctExt").onclick = function (ev) { ev.preventDefault(); pickAcct("ext"); };
+  } else startApp();
 } else {
   // 예전 주소(?go=1 등)로 들어와도 안내 화면을 보여주고, 주소는 깨끗하게 → 이 상태로 '홈 화면에 추가'
   try { if (location.search) history.replaceState(null, "", location.pathname); } catch (e) {}
