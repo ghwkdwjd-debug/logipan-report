@@ -64,7 +64,8 @@ ol{margin:0;padding-left:22px;line-height:2}
 </div>
 <script>
 // 포털 주소 (Apps Script 웹앱)
-var PORTAL = "https://script.google.com/a/macros/musinsalogistics.co.kr/s/AKfycbw7JC7h6C4-wSuXOBTJyRRKZcPUO1DhIdAVWgPda-YEgnRAvuJciLtzdGKQx7_s9OXQ/exec";
+// 회사 계정·운영사 계정 모두 쓰는 공통 주소 (회사 도메인 경로 없이)
+var PORTAL = "https://script.google.com/macros/s/AKfycbw7JC7h6C4-wSuXOBTJyRRKZcPUO1DhIdAVWgPda-YEgnRAvuJciLtzdGKQx7_s9OXQ/exec";
 document.getElementById("openNow").href = PORTAL;
 // 홈 화면 아이콘으로 열린 경우만 포털로: 아이폰 '웹 앱'(standalone) / 안드로이드 설치 앱(start_url ?launch=1)
 var mm = function (q) { return window.matchMedia && window.matchMedia(q).matches; };
