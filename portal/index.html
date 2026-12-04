@@ -10,16 +10,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png?v=3">
-<link rel="apple-touch-icon-precomposed" sizes="180x180" href="icon-180.png?v=3">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
-<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=2">
-<script>
-// 앱 설정 파일(manifest)은 안드로이드에만: 아이폰은 manifest가 있으면 추가 후 아이콘을 다시 읽다 실패해 글자 아이콘이 됨
-if (/Android/i.test(navigator.userAgent || "")) {
-  var l = document.createElement("link"); l.rel = "manifest"; l.href = "manifest.json?v=3"; document.head.appendChild(l);
-}
-</script>
+<!-- 아이폰 홈 화면 아이콘: 불투명 정사각형 PNG, 주소에 ?v= 붙이지 않기, precomposed 사본도 같이 -->
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="apple-touch-icon-precomposed" sizes="180x180" href="apple-touch-icon-precomposed.png">
+<link rel="icon" type="image/png" sizes="192x192" href="app-icon-192.png">
+<link rel="manifest" href="app.webmanifest">
 <style>
 :root{--bg:#f5f6f8;--panel:#fff;--fg:#1d1d1f;--sub:#6e6e73;--line:#e4e6eb;--acc:#2f6fdf}
 @media (prefers-color-scheme:dark){:root{--bg:#141416;--panel:#1d1d20;--fg:#f2f2f7;--sub:#98989f;--line:#2c2c31;--acc:#5b9bff}}
@@ -41,9 +36,9 @@ ol{margin:0;padding-left:22px;line-height:2}
 </style>
 </head>
 <body>
-<div id="redirect" class="hide"><img src="icon-180.png?v=3" alt="" style="width:72px;height:72px;border-radius:16px"><br><br>여주3FC 포털 여는 중…<br><br><a id="openNow2" href="#" style="color:#2f6fdf">안 열리면 여기를 누르세요</a></div>
+<div id="redirect" class="hide"><img src="apple-touch-icon.png" alt="" style="width:72px;height:72px;border-radius:16px"><br><br>여주3FC 포털 여는 중…<br><br><a id="openNow2" href="#" style="color:#2f6fdf">안 열리면 여기를 누르세요</a></div>
 <div class="wrap" id="guide">
-  <div class="head"><img src="icon-180.png" alt=""><div><h1>여주3FC 포털</h1><div class="sub">폰 홈 화면에 앱처럼 깔기</div></div></div>
+  <div class="head"><img src="apple-touch-icon.png" alt=""><div><h1>여주3FC 포털</h1><div class="sub">폰 홈 화면에 앱처럼 깔기</div></div></div>
 
   <div class="card" id="ios">
     <h2>🍎 아이폰</h2>
@@ -74,7 +69,7 @@ document.getElementById("openNow").href = PORTAL;
 // 홈 화면 아이콘으로 열린 경우만 포털로: 아이폰 '웹 앱'(standalone) / 안드로이드 설치 앱(start_url ?launch=1)
 var mm = function (q) { return window.matchMedia && window.matchMedia(q).matches; };
 var standalone = window.navigator.standalone === true || mm("(display-mode: standalone)") || mm("(display-mode: minimal-ui)") || mm("(display-mode: fullscreen)");
-var go = /[?&]launch=1/.test(location.search);
+var go = false;   // 홈 화면 앱(standalone)으로 열렸을 때만 포털로 이동
 if (go || standalone) {
   // 홈 화면 아이콘으로 열었을 때 → 바로 포털로
   // 아이폰은 '홈 화면에 추가' 때 이 주소를 다시 열어 아이콘을 읽는다 → 바로 넘어가면 아이콘을 못 읽으므로 잠깐 기다렸다가 이동
