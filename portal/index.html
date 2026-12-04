@@ -122,9 +122,9 @@ function clearBadge() {
 }
 function loadFirebase(cb) {
   if (window.firebase && firebase.messaging) return cb();
-  var a = document.createElement("script"); a.src = "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js";
+  var a = document.createElement("script"); a.src = "firebase-app-compat.js";   // 같은 주소에 둔 사본 (아이폰이 외부 주소를 막는 경우 대비)
   a.onload = function () {
-    var b = document.createElement("script"); b.src = "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js";
+    var b = document.createElement("script"); b.src = "firebase-messaging-compat.js";
     b.onload = cb; b.onerror = function () { cb(new Error("load")); }; document.head.appendChild(b);
   };
   a.onerror = function () { cb(new Error("load")); };
