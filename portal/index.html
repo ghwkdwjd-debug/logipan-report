@@ -7,7 +7,8 @@
 <meta name="apple-mobile-web-app-title" content="여주3FC 포털">
 <meta name="application-name" content="여주3FC 포털">
 <meta name="theme-color" content="#0e1118">
-<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png?v=2">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png?v=3">
+<link rel="apple-touch-icon-precomposed" sizes="180x180" href="icon-180.png?v=3">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=2">
 <link rel="manifest" href="manifest.json?v=2">
@@ -32,7 +33,7 @@ ol{margin:0;padding-left:22px;line-height:2}
 </style>
 </head>
 <body>
-<div id="redirect" class="hide">여주3FC 포털 여는 중…</div>
+<div id="redirect" class="hide"><img src="icon-180.png?v=3" alt="" style="width:72px;height:72px;border-radius:16px"><br><br>여주3FC 포털 여는 중…<br><br><a id="openNow2" href="#" style="color:#2f6fdf">안 열리면 여기를 누르세요</a></div>
 <div class="wrap" id="guide">
   <div class="head"><img src="icon-180.png" alt=""><div><h1>여주3FC 포털</h1><div class="sub">폰 홈 화면에 앱처럼 깔기</div></div></div>
 
@@ -66,9 +67,12 @@ var standalone = window.navigator.standalone === true || (window.matchMedia && w
 var go = /[?&]go=1/.test(location.search);
 if (go || standalone) {
   // 홈 화면 아이콘으로 열었을 때 → 바로 포털로
+  // 아이폰은 '홈 화면에 추가' 때 이 주소를 다시 열어 아이콘을 읽는다 → 바로 넘어가면 아이콘을 못 읽으므로 잠깐 기다렸다가 이동
   document.getElementById("guide").className = "hide";
   document.getElementById("redirect").className = "";
-  location.replace(PORTAL);
+  document.getElementById("openNow2").href = PORTAL;
+  var goNow = function () { setTimeout(function () { location.replace(PORTAL); }, 1500); };
+  if (document.readyState === "complete") goNow(); else window.addEventListener("load", goNow);
 } else {
   // 안내를 보는 동안 주소 끝에 ?go=1 을 붙여둔다 → 이 상태로 '홈 화면에 추가'하면 아이콘이 바로 포털을 연다
   try { history.replaceState(null, "", location.pathname + "?go=1"); } catch (e) {}
