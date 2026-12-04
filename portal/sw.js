@@ -1,8 +1,6 @@
 // 여주3FC 포털 — 폰 알림 수신 (Firebase Cloud Messaging) + 앱 아이콘 숫자
-importScripts(
-  "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js",
-  "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"
-);
+// Firebase SDK 사본 (같은 주소) — 아이폰이 외부 주소(gstatic)를 막는 경우 대비
+importScripts("firebase-app-compat.js", "firebase-messaging-compat.js");
 firebase.initializeApp({
   apiKey: "AIzaSyDsDnZ10cLhQg2xqjwUVynGtXdihanJj2o",
   authDomain: "yeoju3fc-portal.firebaseapp.com",
