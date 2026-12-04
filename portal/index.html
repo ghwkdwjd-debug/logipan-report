@@ -95,14 +95,15 @@ function show(id) { ["guide", "redirect", "ask"].forEach(function (x) { document
 var pushErr = "";
 function openPortal(token) {
   show("redirect");
-  var u = PORTAL, sep = "?";
+  var perm = ("Notification" in window) ? Notification.permission : "미지원";
+  var u = PORTAL + "?app=1&perm=" + encodeURIComponent(perm), sep = "&";
   if (token) { u += sep + "fcm=" + encodeURIComponent(token); sep = "&"; }
   else if (pushErr) { u += sep + "pusherr=" + encodeURIComponent(pushErr.slice(0, 180)); sep = "&"; }
   var st = document.getElementById("pushMsg");
-  if (st) st.textContent = token ? "✅ 알림 등록됨" : (pushErr ? "⚠️ 알림 등록 실패: " + pushErr : "");
+  if (st) st.textContent = (token ? "✅ 알림 등록됨" : (pushErr ? "⚠️ 알림 등록 실패: " + pushErr : "알림: " + (perm === "granted" ? "허용됨" : perm === "denied" ? "차단됨 (설정에서 허용 필요)" : perm === "미지원" ? "이 화면에선 알림을 못 받아요 (홈 화면 앱으로 열기)" : "아직 안 정함")));
   if (view) u += sep + "view=" + encodeURIComponent(view);
   document.getElementById("openNow2").href = u;
-  setTimeout(function () { location.replace(u); }, pushErr ? 4000 : 900);
+  setTimeout(function () { location.replace(u); }, (pushErr || !token) ? 3500 : 1200);
 }
 function clearBadge() {
   try { if (navigator.clearAppBadge) navigator.clearAppBadge(); } catch (e) {}
