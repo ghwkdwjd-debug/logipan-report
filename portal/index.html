@@ -54,6 +54,16 @@ ol{margin:0;padding-left:22px;line-height:2}
 <div class="wrap" id="guide">
   <div class="head"><img src="apple-touch-icon.png" alt=""><div><h1>여주3FC 포털</h1><div class="sub">폰 홈 화면에 앱처럼 깔기</div></div></div>
 
+  <div class="card hide" id="inapp" style="border:2px solid #e0902b;background:#fff8ec;color:#5a3a00">
+    <h2 id="inappTitle" style="font-size:16px">⚠️ 앱 안 브라우저로 열렸어요</h2>
+    <div id="inappMsg" style="font-size:14px;line-height:1.7"></div>
+    <a class="go" id="inappBtn" href="#" style="background:#e0902b">🌐 열기</a>
+    <a class="go hide" id="inappCopy" href="#" style="background:#fff;color:#8a4b00;border:1.5px solid #e0902b">🔗 주소 복사</a>
+  </div>
+  <div class="card hide" id="installCard" style="text-align:center">
+    <a class="go" id="installBtn" href="#" style="margin-top:0">📲 홈 화면에 앱 설치</a>
+  </div>
+
   <div class="card" id="ios">
     <h2>🍎 아이폰</h2>
     <ol>
@@ -199,6 +209,56 @@ if (go || standalone) {
   var android = /Android/i.test(ua);
   if (ios) document.getElementById("android").className = "hide";
   if (android) document.getElementById("ios").className = "hide";
+
+  // ---- 앱 안 브라우저(카톡·슬랙·네이버 등)면 크롬/사파리로 열도록 유도 ----
+  var kakao = /KAKAOTALK/i.test(ua);
+  var inapp = /KAKAOTALK|NAVER\(inapp|DaumApps|Line\/|Instagram|FBAN|FBAV|Slack|MicroMessenger|Whale\/.*Mobile.*inapp/i.test(ua) ||
+              (android && /; wv\)/.test(ua)) ||
+              (ios && !/Safari\//.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua));
+  var cleanUrl = location.origin + location.pathname;
+  var q = function (id) { return document.getElementById(id); };
+  var showInapp = function (msg, btnText, onBtn, withCopy) {
+    q("inapp").className = "card";
+    q("inappMsg").innerHTML = msg;
+    q("inappBtn").textContent = btnText;
+    q("inappBtn").onclick = function (ev) { ev.preventDefault(); onBtn(); };
+    if (withCopy) {
+      var c = q("inappCopy"); c.className = "go";
+      c.onclick = function (ev) {
+        ev.preventDefault();
+        var done = function () { c.textContent = "✅ 복사됨 — 사파리 주소창에 붙여넣기"; };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(cleanUrl).then(done, function () { prompt("주소를 복사하세요", cleanUrl); });
+        else { prompt("주소를 복사하세요", cleanUrl); }
+      };
+    }
+  };
+  var toChrome = function () { location.href = "intent://" + location.host + location.pathname + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(cleanUrl) + ";end"; };
+  var toKakaoExt = function () { location.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(cleanUrl); };
+  if (inapp) {
+    if (android) {
+      showInapp("앱 안에서는 홈 화면 설치가 안 돼요.<br>아래 버튼을 누르면 <b>Chrome</b>으로 열려요.", "🌐 Chrome으로 열기", kakao ? toKakaoExt : toChrome, true);
+      setTimeout(kakao ? toKakaoExt : toChrome, 400);   // 자동으로도 시도
+    } else if (ios && kakao) {
+      showInapp("앱 안에서는 홈 화면 설치가 안 돼요.<br>아래 버튼을 누르면 <b>Safari</b>로 열려요.", "🧭 Safari로 열기", toKakaoExt, true);
+      setTimeout(toKakaoExt, 400);
+    } else if (ios) {
+      showInapp("앱 안에서는 홈 화면 설치가 안 돼요. <b>Safari</b>로 열어주세요.<br>① 화면 아래/오른쪽 위 <b>⋯</b> 또는 공유 버튼 <span class='kb'>□↑</span><br>② <b>Safari로 열기</b><br><span style='font-size:12.5px'>안 보이면 주소를 복사해서 Safari 주소창에 붙여넣으세요.</span>", "🔗 주소 복사", function () { q("inappCopy").onclick({ preventDefault: function () {} }); }, false);
+      q("inappBtn").onclick = function (ev) { ev.preventDefault(); var c = q("inappBtn"); var done = function () { c.textContent = "✅ 복사됨 — Safari 주소창에 붙여넣기"; }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(cleanUrl).then(done, function () { prompt("주소를 복사하세요", cleanUrl); }); else prompt("주소를 복사하세요", cleanUrl); };
+    } else {
+      showInapp("앱 안에서는 홈 화면 설치가 안 돼요. 메뉴(⋮ 또는 ⋯)에서 <b>다른 브라우저로 열기</b>를 눌러주세요.", "🔗 주소 복사", function () { prompt("주소를 복사하세요", cleanUrl); }, false);
+    }
+  } else if (ios && /CriOS|FxiOS|EdgiOS/.test(ua)) {
+    q("inapp").className = "card";
+    q("inappTitle").textContent = "🧭 Safari로 열어주세요";
+    q("inappMsg").innerHTML = "아이폰은 <b>Safari</b>에서 추가해야 아이콘이 제대로 생겨요.";
+    q("inappBtn").className = "hide";
+  }
+  // 안드로이드 크롬: 설치 버튼
+  var deferred = null;
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault(); deferred = e; if (inapp) return; q("installCard").className = "card";
+    q("installBtn").onclick = function (ev) { ev.preventDefault(); deferred.prompt(); deferred = null; q("installCard").className = "hide"; };
+  });
 }
 </script>
 </body>
