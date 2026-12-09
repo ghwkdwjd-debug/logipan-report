@@ -133,7 +133,7 @@ function openPortal(token) {
   var box = document.getElementById("pushMsg");
   box.innerHTML = "";
   var t = document.createElement("div"); t.style.cssText = "background:#fff4e5;color:#8a4b00;border-radius:10px;padding:10px 12px;text-align:left;font-size:13px;line-height:1.6";
-  t.textContent = "⚠️ 알림 등록이 안 됐어요" + (pushErr ? " — 이유: " + pushErr : "") + " (알림 권한: " + perm + ")";
+  t.textContent = "⚠️ 알림 등록이 안 됐어요" + (pushErr ? " — 이유: " + pushErr : "") + " (알림 권한: " + perm + ") [화면 " + APPV + "]";
   box.appendChild(t);
   var b1 = document.createElement("a"); b1.className = "go"; b1.href = "#"; b1.textContent = "🔄 알림 다시 등록하기"; b1.style.marginTop = "12px";
   b1.onclick = function (ev) { ev.preventDefault(); pushErr = ""; box.textContent = "등록하는 중…"; getToken(openPortal); };
