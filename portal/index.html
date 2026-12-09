@@ -112,7 +112,7 @@ var FCFG = {
 var VAPID = "BLRNAu3JLhz2R9iX82oJCByA28VBEPvn_0O587EJsoCtC-7M6ow1MS0pDSeCGUZ8H0A6iyA5GTW4O_nxT88BKJI";
 var canPush = ("Notification" in window) && ("serviceWorker" in navigator) && ("PushManager" in window);
 function show(id) { ["guide", "redirect", "ask", "acct"].forEach(function (x) { document.getElementById(x).className = (x === id ? (x === "guide" ? "wrap" : "") : "hide"); }); }
-var APPV = "v11";   // 화면 버전 (폰이 새 화면을 받았는지 확인용)
+var APPV = "v12";   // 화면 버전 (폰이 새 화면을 받았는지 확인용)
 try { document.getElementById("appv").textContent = APPV; } catch (e) {}
 var pushErr = "";
 function openPortal(token) {
@@ -267,7 +267,20 @@ function pickAcct(v) {
   PORTAL = v === "ext" ? PORTAL_EXT : PORTAL_IN;
   startApp();
 }
-if (go || standalone) {
+var toChromeFirst = false;
+if (go && !standalone && notChromeAndroid()) {
+  var tried = ""; try { tried = sessionStorage.getItem("y3_chr") || ""; } catch (e) {}
+  if (!tried) {
+    try { sessionStorage.setItem("y3_chr", "1"); } catch (e) {}
+    toChromeFirst = true;
+    show("redirect");
+    var pm = document.getElementById("pushMsg"); if (pm) pm.textContent = "알림은 크롬에서 등록돼요 — 크롬으로 여는 중…";
+    location.href = chromeLink();   // 크롬이 없거나 막히면 이 화면에 머물러 아래 '크롬으로 열기' 버튼이 뜸
+    setTimeout(function () { toChromeFirst = false; var pm2 = document.getElementById("pushMsg"); if (pm2) pm2.innerHTML = ""; if (!ACCT) { show("acct"); } else { startApp(); } }, 3500);
+  }
+}
+if (toChromeFirst) { /* 크롬으로 이동 중 — 3.5초 뒤에도 이 화면이면 기존 방식으로 진행 */ }
+else if (go || standalone) {
   if (!ACCT) {
     show("acct");
     document.getElementById("acctIn").onclick = function (ev) { ev.preventDefault(); pickAcct("in"); };
@@ -306,7 +319,11 @@ if (go || standalone) {
   };
   var toChrome = function () { location.href = "intent://" + location.host + location.pathname + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(cleanUrl) + ";end"; };
   var toKakaoExt = function () { location.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(cleanUrl); };
-  if (inapp) {
+  var otherBrowser = android && !inapp && /SamsungBrowser|EdgA|Edg\/|OPR\/|Firefox|Whale/.test(ua);
+  if (otherBrowser) {
+    showInapp("이 브라우저는 알림·앱 설치가 잘 안 돼요.<br>아래 버튼을 누르면 <b>Chrome</b>으로 열려요.", "🌐 Chrome으로 열기", toChrome, true);
+    setTimeout(toChrome, 400);
+  } else if (inapp) {
     if (android) {
       showInapp("앱 안에서는 홈 화면 설치가 안 돼요.<br>아래 버튼을 누르면 <b>Chrome</b>으로 열려요.", "🌐 Chrome으로 열기", kakao ? toKakaoExt : toChrome, true);
       setTimeout(kakao ? toKakaoExt : toChrome, 400);   // 자동으로도 시도
