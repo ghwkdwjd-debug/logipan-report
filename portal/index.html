@@ -50,7 +50,7 @@ ol{margin:0;padding-left:22px;line-height:2}
   <a class="go" id="acctIn" href="#">🏢 무신사로지스틱스 회사 계정</a>
   <a class="go" id="acctExt" href="#" style="background:#fff;color:#2f6fdf;border:1.5px solid #2f6fdf;margin-top:10px">🤝 운영사 계정 (다른 구글 계정)</a>
 </div>
-<div id="redirect" class="hide"><img src="apple-touch-icon.png" alt="" style="width:72px;height:72px;border-radius:16px"><br><br>여주3FC 포털 여는 중… <span style="font-size:11px;color:#aaa">v4</span><br><div id="pushMsg" style="margin-top:8px;font-size:13px"></div><br><a id="openNow2" href="#" style="color:#2f6fdf">안 열리면 여기를 누르세요</a><br><br><a id="acctChange" href="#" style="color:#999;font-size:13px">계정 바꾸기</a></div>
+<div id="redirect" class="hide"><img src="apple-touch-icon.png" alt="" style="width:72px;height:72px;border-radius:16px"><br><br>여주3FC 포털 여는 중… <span id="appv" style="font-size:11px;color:#aaa"></span><br><div id="pushMsg" style="margin-top:8px;font-size:13px"></div><br><a id="openNow2" href="#" style="color:#2f6fdf">안 열리면 여기를 누르세요</a><br><br><a id="acctChange" href="#" style="color:#999;font-size:13px">계정 바꾸기</a></div>
 <div class="wrap" id="guide">
   <div class="head"><img src="apple-touch-icon.png" alt=""><div><h1>여주3FC 포털</h1><div class="sub">폰 홈 화면에 앱처럼 깔기</div></div></div>
 
@@ -112,7 +112,8 @@ var FCFG = {
 var VAPID = "BLRNAu3JLhz2R9iX82oJCByA28VBEPvn_0O587EJsoCtC-7M6ow1MS0pDSeCGUZ8H0A6iyA5GTW4O_nxT88BKJI";
 var canPush = ("Notification" in window) && ("serviceWorker" in navigator) && ("PushManager" in window);
 function show(id) { ["guide", "redirect", "ask", "acct"].forEach(function (x) { document.getElementById(x).className = (x === id ? (x === "guide" ? "wrap" : "") : "hide"); }); }
-var APPV = "v8";   // 화면 버전 (폰이 새 화면을 받았는지 확인용)
+var APPV = "v9";   // 화면 버전 (폰이 새 화면을 받았는지 확인용)
+try { document.getElementById("appv").textContent = APPV; } catch (e) {}
 var pushErr = "";
 function openPortal(token) {
   show("redirect");
