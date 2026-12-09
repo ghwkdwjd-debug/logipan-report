@@ -112,7 +112,7 @@ var FCFG = {
 var VAPID = "BLRNAu3JLhz2R9iX82oJCByA28VBEPvn_0O587EJsoCtC-7M6ow1MS0pDSeCGUZ8H0A6iyA5GTW4O_nxT88BKJI";
 var canPush = ("Notification" in window) && ("serviceWorker" in navigator) && ("PushManager" in window);
 function show(id) { ["guide", "redirect", "ask", "acct"].forEach(function (x) { document.getElementById(x).className = (x === id ? (x === "guide" ? "wrap" : "") : "hide"); }); }
-var APPV = "v4";   // 화면 버전 (폰이 새 화면을 받았는지 확인용)
+var APPV = "v5";   // 화면 버전 (폰이 새 화면을 받았는지 확인용)
 var pushErr = "";
 function openPortal(token) {
   show("redirect");
@@ -181,7 +181,17 @@ function startApp() {
     document.getElementById("askYes").onclick = function (ev) {
       ev.preventDefault();
       this.textContent = "설정하는 중…";
-      Notification.requestPermission().then(function (p) { if (p === "granted") getToken(openPortal); else openPortal(""); }, function () { openPortal(""); });
+      // 구형 안드로이드는 requestPermission 이 Promise 를 안 주거나(콜백 방식) 응답이 없을 수 있어 → 콜백/Promise 둘 다 받고, 45초 지나면 이유를 보여주고 진행
+      var asked = false, afterAsk = function (p) {
+        if (asked) return; asked = true;
+        if (p === "granted" || Notification.permission === "granted") getToken(openPortal);
+        else { if (p !== "denied" && !pushErr) pushErr = "알림 허용 응답 없음(" + APPV + ")"; openPortal(""); }
+      };
+      setTimeout(function () { if (!asked) { afterAsk(Notification.permission); } }, 45000);
+      try {
+        var pr = Notification.requestPermission(afterAsk);
+        if (pr && pr.then) pr.then(afterAsk, function (e) { pushErr = "권한 요청 오류: " + String(e && (e.message || e)).slice(0, 80); afterAsk("error"); });
+      } catch (e) { pushErr = "권한 요청 오류: " + String(e && (e.message || e)).slice(0, 80); afterAsk("error"); }
     };
     document.getElementById("askNo").onclick = function (ev) {
       ev.preventDefault();
