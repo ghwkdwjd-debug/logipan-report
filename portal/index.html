@@ -112,7 +112,7 @@ var FCFG = {
 var VAPID = "BLRNAu3JLhz2R9iX82oJCByA28VBEPvn_0O587EJsoCtC-7M6ow1MS0pDSeCGUZ8H0A6iyA5GTW4O_nxT88BKJI";
 var canPush = ("Notification" in window) && ("serviceWorker" in navigator) && ("PushManager" in window);
 function show(id) { ["guide", "redirect", "ask", "acct"].forEach(function (x) { document.getElementById(x).className = (x === id ? (x === "guide" ? "wrap" : "") : "hide"); }); }
-var APPV = "v7";   // 화면 버전 (폰이 새 화면을 받았는지 확인용)
+var APPV = "v8";   // 화면 버전 (폰이 새 화면을 받았는지 확인용)
 var pushErr = "";
 function openPortal(token) {
   show("redirect");
@@ -145,24 +145,43 @@ function clearBadge() {
   try { if (navigator.clearAppBadge) navigator.clearAppBadge(); } catch (e) {}
   try { caches.open("y3-badge").then(function (c) { c.put("n", new Response("0")); }); } catch (e) {}
 }
+var loadWhy = "";
+function loadOne(src, tries, cb) {
+  // 파일 하나를 받아옴: 12초 안에 안 오면 포기, 주소 뒤에 값을 붙여 캐시/서비스워커 꼬임을 피해 최대 tries번 재시도
+  var n = 0;
+  (function go() {
+    n++;
+    var el = document.createElement("script"), done = false;
+    var fin = function (ok, why) {
+      if (done) return; done = true; clearTimeout(tm);
+      if (ok) return cb(true);
+      try { el.parentNode && el.parentNode.removeChild(el); } catch (e) {}
+      loadWhy = src + " " + why + " (" + n + "회)";
+      if (n < tries) go(); else cb(false);
+    };
+    var tm = setTimeout(function () { fin(false, "12초 안 옴"); }, 12000);
+    el.onload = function () { fin(true); };
+    el.onerror = function () { fin(false, "받기 실패"); };
+    el.src = src + (n > 1 ? "?r=" + Date.now() : "");
+    document.head.appendChild(el);
+  })();
+}
 function loadFirebase(cb) {
   if (window.firebase && firebase.messaging) return cb();
-  var a = document.createElement("script"); a.src = "firebase-app-compat.js";   // 같은 주소에 둔 사본 (아이폰이 외부 주소를 막는 경우 대비)
-  a.onload = function () {
-    var b = document.createElement("script"); b.src = "firebase-messaging-compat.js";
-    b.onload = cb; b.onerror = function () { cb(new Error("load")); }; document.head.appendChild(b);
-  };
-  a.onerror = function () { cb(new Error("load")); };
-  document.head.appendChild(a);
+  loadOne("firebase-app-compat.js", 3, function (ok1) {
+    if (!ok1) return cb(new Error("load"));
+    loadOne("firebase-messaging-compat.js", 3, function (ok2) { ok2 ? cb() : cb(new Error("load")); });
+  });
 }
+function ctl() { try { var c = navigator.serviceWorker && navigator.serviceWorker.controller; return c ? c.scriptURL.replace(/^https?:\/\/[^\/]+/, "") : "없음"; } catch (e) { return "?"; } }
 function getToken(done) {
   var finished = false, stage = "시작", end = function (t) { if (!finished) { finished = true; done(t); } };
   // 처음 등록(저장된 토큰 없음)은 느린 폰이 많아 30초, 이미 등록된 폰의 갱신은 12초
   var had = ""; try { had = localStorage.getItem("y3_tok") || ""; } catch (e) {}
-  setTimeout(function () { if (!finished) pushErr = "시간 초과(" + (had ? 12 : 30) + "초) — 멈춘 단계: " + stage; end(""); }, had ? 12000 : 30000);
+  setTimeout(function () { if (!finished) pushErr = "시간 초과(" + (had ? 12 : 45) + "초) — 멈춘 단계: " + stage + (loadWhy ? " · " + loadWhy : "") + " · 페이지 제어 SW: " + ctl(); end(""); }, had ? 12000 : 45000);
   stage = "SDK 불러오기";
   loadFirebase(function (err) {
-    if (err) { pushErr = "Firebase 불러오기 실패(" + APPV + ")"; return end(""); }
+    if (err) { pushErr = "Firebase 불러오기 실패(" + APPV + ") — " + loadWhy + " · 페이지 제어 SW: " + ctl(); return end(""); }
     stage = "서비스워커 등록";
     navigator.serviceWorker.register("sw.js").then(function (reg) {
       stage = "서비스워커 활성화 대기";
