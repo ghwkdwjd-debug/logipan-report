@@ -112,7 +112,7 @@ var FCFG = {
 var VAPID = "BLRNAu3JLhz2R9iX82oJCByA28VBEPvn_0O587EJsoCtC-7M6ow1MS0pDSeCGUZ8H0A6iyA5GTW4O_nxT88BKJI";
 var canPush = ("Notification" in window) && ("serviceWorker" in navigator) && ("PushManager" in window);
 function show(id) { ["guide", "redirect", "ask", "acct"].forEach(function (x) { document.getElementById(x).className = (x === id ? (x === "guide" ? "wrap" : "") : "hide"); }); }
-var APPV = "v10";   // 화면 버전 (폰이 새 화면을 받았는지 확인용)
+var APPV = "v11";   // 화면 버전 (폰이 새 화면을 받았는지 확인용)
 try { document.getElementById("appv").textContent = APPV; } catch (e) {}
 var pushErr = "";
 function openPortal(token) {
@@ -139,7 +139,13 @@ function openPortal(token) {
   var b1 = document.createElement("a"); b1.className = "go"; b1.href = "#"; b1.textContent = "🔄 알림 다시 등록하기"; b1.style.marginTop = "12px";
   b1.onclick = function (ev) { ev.preventDefault(); pushErr = ""; box.textContent = "등록하는 중…"; getToken(openPortal); };
   var b2 = document.createElement("a"); b2.href = u; b2.textContent = "그냥 포털 열기"; b2.style.cssText = "display:block;margin-top:12px;color:#6e6e73";
-  box.appendChild(b1); box.appendChild(b2);
+  box.appendChild(b1);
+  if (notChromeAndroid()) {
+    var bc = document.createElement("a"); bc.className = "go"; bc.href = chromeLink(); bc.textContent = "🌐 크롬으로 열어서 등록하기"; bc.style.marginTop = "10px";
+    var hint = document.createElement("div"); hint.style.cssText = "margin-top:8px;font-size:12px;color:#8a4b00;line-height:1.5"; hint.textContent = "지금 쓰는 브라우저(삼성 인터넷·앱 안 브라우저 등)는 알림 등록이 안 될 수 있어요. 크롬으로 열어 주세요.";
+    box.appendChild(bc); box.appendChild(hint);
+  }
+  box.appendChild(b2);
   document.getElementById("openNow2").style.display = "none";
 }
 function clearBadge() {
@@ -173,6 +179,14 @@ function loadFirebase(cb) {
     if (!ok1) return cb(new Error("load"));
     loadOne("firebase-messaging-compat.js", 3, function (ok2) { ok2 ? cb() : cb(new Error("load")); });
   });
+}
+function notChromeAndroid() {
+  var ua = navigator.userAgent || "";
+  return /Android/i.test(ua) && (/SamsungBrowser|; wv\)|KAKAOTALK|NAVER\(inapp|Line\/|FBAN|Instagram|Slack|DaumApps|Whale|Edg|OPR\/|Firefox/i.test(ua) || !/Chrome\//.test(ua));
+}
+function chromeLink() {
+  // 안드로이드 인텐트: 어떤 브라우저에서든 크롬 앱으로 이 페이지를 다시 열어줌
+  return "intent://ghwkdwjd-debug.github.io/logipan-report/portal/?open=1&t=" + Date.now() + "#Intent;scheme=https;package=com.android.chrome;end";
 }
 function envInfo() {
   try {
