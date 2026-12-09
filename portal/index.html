@@ -112,7 +112,7 @@ var FCFG = {
 var VAPID = "BLRNAu3JLhz2R9iX82oJCByA28VBEPvn_0O587EJsoCtC-7M6ow1MS0pDSeCGUZ8H0A6iyA5GTW4O_nxT88BKJI";
 var canPush = ("Notification" in window) && ("serviceWorker" in navigator) && ("PushManager" in window);
 function show(id) { ["guide", "redirect", "ask", "acct"].forEach(function (x) { document.getElementById(x).className = (x === id ? (x === "guide" ? "wrap" : "") : "hide"); }); }
-var APPV = "v6";   // 화면 버전 (폰이 새 화면을 받았는지 확인용)
+var APPV = "v7";   // 화면 버전 (폰이 새 화면을 받았는지 확인용)
 var pushErr = "";
 function openPortal(token) {
   show("redirect");
@@ -168,9 +168,16 @@ function getToken(done) {
       stage = "서비스워커 활성화 대기";
       return navigator.serviceWorker.ready.then(function () { return reg; });
     }).then(function (reg) {
-      stage = "알림 서버(FCM)에서 토큰 받기";
       if (!firebase.apps.length) firebase.initializeApp(FCFG);
-      return firebase.messaging().getToken({ vapidKey: VAPID, serviceWorkerRegistration: reg });
+      // 1) 폰(브라우저)이 구글 푸시 서비스에 구독 — 여기서 멈추면 폰/망이 구글 푸시 서버(mtalk.google.com)에 못 닿는 것
+      stage = "① 폰이 구글 푸시 서비스에 구독(pushManager.subscribe)";
+      var b64 = VAPID.replace(/-/g, "+").replace(/_/g, "/"); b64 += "===".slice((b64.length + 3) % 4);
+      var raw = atob(b64), key = new Uint8Array(raw.length); for (var i = 0; i < raw.length; i++) key[i] = raw.charCodeAt(i);
+      return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }).then(function () {
+        // 2) Firebase 서버에 토큰 등록 — 여기서 멈추면 fcmregistrations.googleapis.com 연결 문제
+        stage = "② Firebase 서버에 토큰 등록(getToken)";
+        return firebase.messaging().getToken({ vapidKey: VAPID, serviceWorkerRegistration: reg });
+      });
     }).then(function (t) { if (!t) pushErr = "토큰이 비어 있음"; end(t || ""); }, function (e) { pushErr = "[" + stage + "] " + String(e && (e.code || e.message) || e); end(""); });
   });
 }
