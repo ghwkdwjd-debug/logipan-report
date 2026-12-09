@@ -112,7 +112,7 @@ var FCFG = {
 var VAPID = "BLRNAu3JLhz2R9iX82oJCByA28VBEPvn_0O587EJsoCtC-7M6ow1MS0pDSeCGUZ8H0A6iyA5GTW4O_nxT88BKJI";
 var canPush = ("Notification" in window) && ("serviceWorker" in navigator) && ("PushManager" in window);
 function show(id) { ["guide", "redirect", "ask", "acct"].forEach(function (x) { document.getElementById(x).className = (x === id ? (x === "guide" ? "wrap" : "") : "hide"); }); }
-var APPV = "v9";   // 화면 버전 (폰이 새 화면을 받았는지 확인용)
+var APPV = "v10";   // 화면 버전 (폰이 새 화면을 받았는지 확인용)
 try { document.getElementById("appv").textContent = APPV; } catch (e) {}
 var pushErr = "";
 function openPortal(token) {
@@ -174,12 +174,24 @@ function loadFirebase(cb) {
     loadOne("firebase-messaging-compat.js", 3, function (ok2) { ok2 ? cb() : cb(new Error("load")); });
   });
 }
+function envInfo() {
+  try {
+    var ua = navigator.userAgent || "", m = [];
+    var pick = ua.match(/SamsungBrowser\/[\d.]+|Edg[A-Za-z]*\/[\d.]+|Whale\/[\d.]+|Firefox\/[\d.]+|Chrome\/[\d.]+/); if (m.push(pick ? pick[0] : "브라우저?")) {}
+    if (/; wv\)/.test(ua)) m.push("웹뷰");
+    var app = ua.match(/KAKAOTALK|NAVER\(inapp|Line\/|FBAN|Instagram|Slack|DaumApps|Whale/i); if (app) m.push("앱내:" + app[0]);
+    var sa = window.navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches); m.push(sa ? "홈화면앱" : "브라우저탭");
+    m.push("온라인:" + navigator.onLine); m.push("권한:" + Notification.permission);
+    var mo = ua.match(/Android [\d.]+; ([^)]+)\)/); if (mo) m.push(mo[1].slice(0, 24));
+    return m.join("/");
+  } catch (e) { return "환경?"; }
+}
 function ctl() { try { var c = navigator.serviceWorker && navigator.serviceWorker.controller; return c ? c.scriptURL.replace(/^https?:\/\/[^\/]+/, "") : "없음"; } catch (e) { return "?"; } }
 function getToken(done) {
   var finished = false, stage = "시작", end = function (t) { if (!finished) { finished = true; done(t); } };
   // 처음 등록(저장된 토큰 없음)은 느린 폰이 많아 30초, 이미 등록된 폰의 갱신은 12초
   var had = ""; try { had = localStorage.getItem("y3_tok") || ""; } catch (e) {}
-  setTimeout(function () { if (!finished) pushErr = "시간 초과(" + (had ? 12 : 45) + "초) — 멈춘 단계: " + stage + (loadWhy ? " · " + loadWhy : "") + " · 페이지 제어 SW: " + ctl(); end(""); }, had ? 12000 : 45000);
+  setTimeout(function () { if (!finished) pushErr = "시간 초과(" + (had ? 12 : 45) + "초) — 멈춘 단계: " + stage + (loadWhy ? " · " + loadWhy : "") + " · 페이지 제어 SW: " + ctl() + " · 환경: " + envInfo(); end(""); }, had ? 12000 : 45000);
   stage = "SDK 불러오기";
   loadFirebase(function (err) {
     if (err) { pushErr = "Firebase 불러오기 실패(" + APPV + ") — " + loadWhy + " · 페이지 제어 SW: " + ctl(); return end(""); }
@@ -193,7 +205,10 @@ function getToken(done) {
       stage = "① 폰이 구글 푸시 서비스에 구독(pushManager.subscribe)";
       var b64 = VAPID.replace(/-/g, "+").replace(/_/g, "/"); b64 += "===".slice((b64.length + 3) % 4);
       var raw = atob(b64), key = new Uint8Array(raw.length); for (var i = 0; i < raw.length; i++) key[i] = raw.charCodeAt(i);
-      return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }).then(function () {
+      // 예전 시도가 남긴 구독이 새 구독을 막는 경우가 있어, 있으면 먼저 지우고 새로 구독
+      return reg.pushManager.getSubscription().then(function (old) { return old ? old.unsubscribe().catch(function () {}) : 0; }).then(function () {
+        return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+      }).then(function () {
         // 2) Firebase 서버에 토큰 등록 — 여기서 멈추면 fcmregistrations.googleapis.com 연결 문제
         stage = "② Firebase 서버에 토큰 등록(getToken)";
         return firebase.messaging().getToken({ vapidKey: VAPID, serviceWorkerRegistration: reg });
