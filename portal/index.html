@@ -112,7 +112,7 @@ var FCFG = {
 var VAPID = "BLRNAu3JLhz2R9iX82oJCByA28VBEPvn_0O587EJsoCtC-7M6ow1MS0pDSeCGUZ8H0A6iyA5GTW4O_nxT88BKJI";
 var canPush = ("Notification" in window) && ("serviceWorker" in navigator) && ("PushManager" in window);
 function show(id) { ["guide", "redirect", "ask", "acct"].forEach(function (x) { document.getElementById(x).className = (x === id ? (x === "guide" ? "wrap" : "") : "hide"); }); }
-var APPV = "v5";   // 화면 버전 (폰이 새 화면을 받았는지 확인용)
+var APPV = "v6";   // 화면 버전 (폰이 새 화면을 받았는지 확인용)
 var pushErr = "";
 function openPortal(token) {
   show("redirect");
@@ -156,16 +156,22 @@ function loadFirebase(cb) {
   document.head.appendChild(a);
 }
 function getToken(done) {
-  var finished = false, end = function (t) { if (!finished) { finished = true; done(t); } };
-  setTimeout(function () { if (!finished) pushErr = "시간 초과(12초)"; end(""); }, 12000);   // 오래 걸리면 알림 없이 그냥 포털로
+  var finished = false, stage = "시작", end = function (t) { if (!finished) { finished = true; done(t); } };
+  // 처음 등록(저장된 토큰 없음)은 느린 폰이 많아 30초, 이미 등록된 폰의 갱신은 12초
+  var had = ""; try { had = localStorage.getItem("y3_tok") || ""; } catch (e) {}
+  setTimeout(function () { if (!finished) pushErr = "시간 초과(" + (had ? 12 : 30) + "초) — 멈춘 단계: " + stage; end(""); }, had ? 12000 : 30000);
+  stage = "SDK 불러오기";
   loadFirebase(function (err) {
     if (err) { pushErr = "Firebase 불러오기 실패(" + APPV + ")"; return end(""); }
+    stage = "서비스워커 등록";
     navigator.serviceWorker.register("sw.js").then(function (reg) {
+      stage = "서비스워커 활성화 대기";
       return navigator.serviceWorker.ready.then(function () { return reg; });
     }).then(function (reg) {
+      stage = "알림 서버(FCM)에서 토큰 받기";
       if (!firebase.apps.length) firebase.initializeApp(FCFG);
       return firebase.messaging().getToken({ vapidKey: VAPID, serviceWorkerRegistration: reg });
-    }).then(function (t) { if (!t) pushErr = "토큰이 비어 있음"; end(t || ""); }, function (e) { pushErr = String(e && (e.code || e.message) || e); end(""); });
+    }).then(function (t) { if (!t) pushErr = "토큰이 비어 있음"; end(t || ""); }, function (e) { pushErr = "[" + stage + "] " + String(e && (e.code || e.message) || e); end(""); });
   });
 }
 document.getElementById("acctChange").onclick = function (ev) {
